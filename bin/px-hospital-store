@@ -3314,6 +3314,15 @@ def build_parser() -> argparse.ArgumentParser:
     first_bed.add_argument("--confirm", action="store_true")
     first_bed.add_argument("--json", action="store_true")
 
+    signed_bed = sub.add_parser("room-bed-claim-signed-atomic")
+    signed_bed.add_argument("--room-id", required=True)
+    signed_bed.add_argument("--repository", required=True)
+    signed_bed.add_argument("--branch", required=True)
+    signed_bed.add_argument("--bed-path", required=True)
+    signed_bed.add_argument("--signed-intent-file", required=True)
+    signed_bed.add_argument("--confirm", action="store_true")
+    signed_bed.add_argument("--json", action="store_true")
+
     room = sub.add_parser("room-put")
     room.add_argument("room_id")
     room.add_argument("--patient-id", default="")
@@ -3744,6 +3753,9 @@ def main() -> int:
                 # that mount only this file never depend on the helper module.
                 from hospital_bed_claim import claim_first_bed
                 emit_data(claim_first_bed(conn, args, room_record), args.json)
+            elif args.command == "room-bed-claim-signed-atomic":
+                from hospital_bed_claim import claim_first_bed_signed
+                emit_data(claim_first_bed_signed(conn, args, room_record), args.json)
             elif args.command == "room-put":
                 emit_data(room_put(conn, args), args.json)
             elif args.command == "room-name-set":
