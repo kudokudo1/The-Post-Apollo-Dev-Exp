@@ -5,7 +5,6 @@ import os
 import sqlite3
 import sys
 from pathlib import Path
-from hospital_bed_claim import claim_first_bed
 
 SCHEMA_VERSION = 11
 
@@ -3741,6 +3740,9 @@ def main() -> int:
             elif args.command == "room-bind":
                 emit_data(room_bind(conn, args), args.json)
             elif args.command == "room-bed-claim-atomic":
+                # Imported lazily so other commands, runpy loaders and sandboxes
+                # that mount only this file never depend on the helper module.
+                from hospital_bed_claim import claim_first_bed
                 emit_data(claim_first_bed(conn, args, room_record), args.json)
             elif args.command == "room-put":
                 emit_data(room_put(conn, args), args.json)
