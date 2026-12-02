@@ -3,7 +3,7 @@
 
 This is a deliberately separate source-owned CLI, not the Doctor dispatch
 path. It must execute inside the accepted, disposable INT1-P1 mount namespace.
-Only the inert int1-fake provider is supported. An existing schema-v10
+Only the inert int1-fake provider is supported. An existing schema-v11
 synthetic Hospital DB is required; there is NO live DB migration.
 
 IMPORTANT: B1 accept requires the exact B2 (12) and B4 (6) source-owned
@@ -62,9 +62,9 @@ def connect():
     row = conn.execute(
         "SELECT value FROM schema_meta WHERE key = 'schema_version'"
     ).fetchone()
-    if row is None or row["value"] != "10":
+    if row is None or row["value"] != "11":
         conn.close()
-        raise RuntimeError("INT1-B1 REFUSED // expected disposable Hospital v10")
+        raise RuntimeError("INT1-B1 REFUSED // expected disposable Hospital v11")
     return conn
 
 def require_id(value, field):
