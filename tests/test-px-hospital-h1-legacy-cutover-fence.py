@@ -104,21 +104,77 @@ with TemporaryDirectory(prefix="hospital-h1-cutover-only-") as temporary:
             assert db.execute(
                 "SELECT count(*) FROM doctors WHERE doctor_id='fixture-doctor'"
             ).fetchone()[0] == 1
-            for command in (
+            held = (
                 "session-attach-atomic",
                 "session-succeed-atomic",
                 "room-bed-claim-atomic",
                 "room-bed-claim-signed-atomic",
-            ):
+            )
+            # Route coverage: each held command is declared by the source
+            # parser, assigned EXCLUDED, and absent from every routed lane.
+            declared = bridge.declared_commands()
+            for command in held:
+                assert command in declared, ("HELD_COMMAND_NOT_DECLARED", command)
+                assert command in bridge.EXCLUDED_COMMANDS, command
+                assert command in bridge.HELD_STAFFING_AND_BED_COMMANDS, command
+                assert command not in bridge.READ_COMMANDS, command
+                assert command not in bridge.WRITE_COMMANDS, command
+                assert command not in bridge.READ_ROUTES, command
+                assert command not in bridge.WRITE_ROUTES, command
+            # Explicit refusal: bare and fully well-formed argv both hold
+            # before the parser runs, and execute() never reaches SQLite.
+            full_argv = {
+                "session-attach-atomic": [
+                    "--room-id", "r", "--session-id", "s",
+                    "--assignment-id", "a", "--doctor-id", "d",
+                    "--provider-id", "p", "--repository", "/x",
+                    "--branch", "b", "--bed-path", "/x", "--mode", "create",
+                    "--confirm"],
+                "session-succeed-atomic": [
+                    "--room-id", "r", "--previous-session-id", "s0",
+                    "--new-session-id", "s1", "--previous-doctor-id", "d0",
+                    "--previous-provider-id", "p0",
+                    "--successor-doctor-id", "d1",
+                    "--successor-provider-id", "p1", "--assignment-id", "a",
+                    "--repository", "/x", "--branch", "b", "--bed-path", "/x",
+                    "--confirm"],
+                "room-bed-claim-atomic": [
+                    "--room-id", "r", "--repository", "/x", "--branch", "b",
+                    "--bed-path", "/x", "--confirm"],
+                "room-bed-claim-signed-atomic": [
+                    "--room-id", "r", "--repository", "/x", "--branch", "b",
+                    "--bed-path", "/x", "--signed-intent-file", "/x",
+                    "--confirm"],
+            }
+            before = db.total_changes
+            for command in held:
+                for argv in ([command], [command] + full_argv[command]):
+                    for call in (lambda: bridge.parse_argv(argv),
+                                 lambda: bridge.execute(db, argv)):
+                        try:
+                            call()
+                        except bridge.StoreCommandHold as exc:
+                            assert str(exc) == "COMMAND_NOT_EXPOSED", exc
+                        else:
+                            raise AssertionError("UNREVIEWED_H1_WRITE_ENABLED")
+            assert db.total_changes == before, "HELD_COMMAND_TOUCHED_SQLITE"
+
+            # A future parser command without a reviewed lane fails closed
+            # for every route, including ordinary reads.
+            unreviewed = bridge.declared_commands() | {"future-unreviewed-bed"}
+            with patch.object(bridge, "declared_commands",
+                              return_value=unreviewed):
+                assert not bridge.route_coverage()
                 try:
-                    bridge.parse_argv([command])
+                    bridge.parse_argv(["status"])
                 except bridge.StoreCommandHold as exc:
-                    assert str(exc) == "COMMAND_NOT_EXPOSED"
+                    assert str(exc) == "SOURCE_COMMAND_CONTRACT_CHANGED"
                 else:
-                    raise AssertionError("UNREVIEWED_H1_WRITE_ENABLED")
+                    raise AssertionError("UNASSIGNED_COMMAND_DID_NOT_HOLD")
+            assert bridge.route_coverage()
 
 print(
     "PX H1 CUTOVER FENCE // PASS // existing legacy direct SQLite held after "
-    "fixed marker; protected 21 writes/19 reads unaffected; four new commands "
-    "denied; NO LIVE HOST CHANGE"
+    "fixed marker; protected 21 writes/19 reads unaffected; four held "
+    "staffing/Bed commands EXCLUDED and refused; NO LIVE HOST CHANGE"
 )

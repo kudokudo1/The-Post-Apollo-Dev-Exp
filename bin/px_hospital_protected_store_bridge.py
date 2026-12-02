@@ -42,10 +42,18 @@ WRITE_COMMANDS = frozenset((
     "chart-suggestion-promote", "chart-suggestion-reject",
     "room-report-append", "checkpoint-append", "message-append",
 ))
+# Held source commands: declared by the PX parser but never routed through
+# the privileged writer. Atomic Session/Doctor staffing and first-Bed claims
+# stay local/synthetic until a separately reviewed operator-approval lane
+# exists; appearing in argparse must not make them remotely writable.
+HELD_STAFFING_AND_BED_COMMANDS = frozenset((
+    "session-attach-atomic", "session-succeed-atomic",
+    "room-bed-claim-atomic", "room-bed-claim-signed-atomic",
+))
 EXCLUDED_COMMANDS = frozenset((
     "init", "room-lifecycle-review", "room-lifecycle-bin",
     "room-lifecycle-trash", "room-lifecycle-restore",
-))
+)) | HELD_STAFFING_AND_BED_COMMANDS
 if READ_COMMANDS & WRITE_COMMANDS or (
         (READ_COMMANDS | WRITE_COMMANDS) & EXCLUDED_COMMANDS):
     raise RuntimeError("HOSPITAL_ROUTE_POLICY_COLLISION")
