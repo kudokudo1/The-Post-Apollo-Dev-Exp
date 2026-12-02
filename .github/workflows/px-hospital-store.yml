@@ -6,19 +6,21 @@ on:
     paths:
       - bin/px
       - bin/px-hospital-store
+      - bin/hospital_bed_claim.py
       - bin/px_hospital_room_lifecycle.py
       - bin/px_hospital_room_authority.py
-      - tests/test-px-hospital-store.sh
-      - tests/test-px-hospital-room-names.py
-      - tests/test-px-hospital-room-lifecycle-v12.py
-      - tests/test-px-hospital-unprotected-writer-witness.py
-      - tests/test-px-hospital-protected-dac-fixture.py
       - bin/px_hospital_room_writer.py
       - bin/px_hospital_protected_store_bridge.py
       - bin/px_hospital_protected_client.py
       - bin/px-hospital-protected-runtime
-      - tests/test-px-hospital-protected-writer-socket.py
       - bin/px-hospital-room-writerd
+      - tests/test-px-hospital-store.sh
+      - tests/test-px-hospital-room-names.py
+      - tests/test-px-hospital-first-bed-claim.py
+      - tests/test-px-hospital-room-lifecycle-v12.py
+      - tests/test-px-hospital-unprotected-writer-witness.py
+      - tests/test-px-hospital-protected-dac-fixture.py
+      - tests/test-px-hospital-protected-writer-socket.py
       - tests/test-px-hospital-writer-host-refusals.py
       - tests/test-px-hospital-h1-legacy-cutover-fence.py
       - .github/workflows/px-hospital-store.yml
@@ -28,17 +30,21 @@ on:
     paths:
       - bin/px
       - bin/px-hospital-store
-      - tests/test-px-hospital-store.sh
-      - tests/test-px-hospital-room-names.py
-      - tests/test-px-hospital-room-lifecycle-v12.py
-      - tests/test-px-hospital-unprotected-writer-witness.py
-      - tests/test-px-hospital-protected-dac-fixture.py
+      - bin/hospital_bed_claim.py
+      - bin/px_hospital_room_lifecycle.py
+      - bin/px_hospital_room_authority.py
       - bin/px_hospital_room_writer.py
       - bin/px_hospital_protected_store_bridge.py
       - bin/px_hospital_protected_client.py
       - bin/px-hospital-protected-runtime
-      - tests/test-px-hospital-protected-writer-socket.py
       - bin/px-hospital-room-writerd
+      - tests/test-px-hospital-store.sh
+      - tests/test-px-hospital-room-names.py
+      - tests/test-px-hospital-first-bed-claim.py
+      - tests/test-px-hospital-room-lifecycle-v12.py
+      - tests/test-px-hospital-unprotected-writer-witness.py
+      - tests/test-px-hospital-protected-dac-fixture.py
+      - tests/test-px-hospital-protected-writer-socket.py
       - tests/test-px-hospital-writer-host-refusals.py
       - tests/test-px-hospital-h1-legacy-cutover-fence.py
       - .github/workflows/px-hospital-store.yml
@@ -61,13 +67,15 @@ jobs:
       - name: Validate Hospital store syntax
         run: |
           bash -n tests/test-px-hospital-store.sh
-          python3 -m py_compile bin/px-hospital-store bin/px_hospital_room_lifecycle.py bin/px_hospital_room_authority.py tests/test-px-hospital-room-names.py tests/test-px-hospital-room-lifecycle-v12.py tests/test-px-hospital-unprotected-writer-witness.py tests/test-px-hospital-protected-dac-fixture.py bin/px_hospital_room_writer.py tests/test-px-hospital-protected-writer-socket.py bin/px-hospital-room-writerd tests/test-px-hospital-writer-host-refusals.py bin/px_hospital_protected_store_bridge.py bin/px_hospital_protected_client.py bin/px-hospital-protected-runtime tests/test-px-hospital-h1-legacy-cutover-fence.py
+          python3 -m py_compile bin/px-hospital-store bin/hospital_bed_claim.py bin/px_hospital_room_lifecycle.py bin/px_hospital_room_authority.py bin/px_hospital_room_writer.py bin/px-hospital-room-writerd bin/px_hospital_protected_store_bridge.py bin/px_hospital_protected_client.py bin/px-hospital-protected-runtime tests/test-px-hospital-room-names.py tests/test-px-hospital-first-bed-claim.py tests/test-px-hospital-room-lifecycle-v12.py tests/test-px-hospital-unprotected-writer-witness.py tests/test-px-hospital-protected-dac-fixture.py tests/test-px-hospital-protected-writer-socket.py tests/test-px-hospital-writer-host-refusals.py tests/test-px-hospital-h1-legacy-cutover-fence.py
 
       - name: Test Hospital durable state store
         run: |
           bash ./tests/test-px-hospital-store.sh
           python3 tests/test-px-hospital-room-names.py
           python3 tests/test-px-hospital-room-lifecycle-v12.py
+      - name: Test synthetic-only first Git Bed claim
+        run: python3 tests/test-px-hospital-first-bed-claim.py
       - name: Record unprotected same-UID SQLite bypass on disposable fixture (negative security evidence)
         run: python3 tests/test-px-hospital-unprotected-writer-witness.py
       - name: Exercise distinct UID PX database/backup isolation in disposable Linux fixture
