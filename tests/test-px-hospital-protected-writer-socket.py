@@ -257,6 +257,25 @@ def main():
                  "--body-stdin"],
                 ["room-name-set", room, "--name", "test",
                  "--signed-authorization-file", "/tmp/bogus"],
+                # Held staffing/Bed commands are EXCLUDED: never exposed
+                # through the privileged writer, even to the runtime UID.
+                ["session-attach-atomic", "--room-id", room,
+                 "--session-id", "s", "--assignment-id", "a",
+                 "--doctor-id", "d", "--provider-id", "p",
+                 "--repository", "/x", "--branch", "b", "--bed-path", "/x",
+                 "--mode", "create", "--confirm"],
+                ["session-succeed-atomic", "--room-id", room,
+                 "--previous-session-id", "s0", "--new-session-id", "s1",
+                 "--previous-doctor-id", "d0", "--previous-provider-id", "p0",
+                 "--successor-doctor-id", "d1", "--successor-provider-id",
+                 "p1", "--assignment-id", "a", "--repository", "/x",
+                 "--branch", "b", "--bed-path", "/x", "--confirm"],
+                ["room-bed-claim-atomic", "--room-id", room,
+                 "--repository", "/x", "--branch", "b", "--bed-path", "/x",
+                 "--confirm"],
+                ["room-bed-claim-signed-atomic", "--room-id", room,
+                 "--repository", "/x", "--branch", "b", "--bed-path", "/x",
+                 "--signed-intent-file", "/x", "--confirm"],
             ):
                 assert send(writer.socket_path, request(
                     "store-command", argv=blocked_argv,

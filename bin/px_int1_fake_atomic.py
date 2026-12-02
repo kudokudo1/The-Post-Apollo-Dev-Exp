@@ -3,8 +3,9 @@
 
 This is a deliberately separate source-owned CLI, not the Doctor dispatch
 path. It must execute inside the accepted, disposable INT1-P1 mount namespace.
-Only the inert int1-fake provider is supported. An existing schema-v10
-synthetic Hospital DB is required; there is NO live DB migration.
+Only the inert int1-fake provider is supported. An existing schema-v12
+synthetic Hospital DB is required (exact match; older or newer schemas are
+refused); there is NO live DB migration.
 
 IMPORTANT: B1 accept requires the exact B2 (12) and B4 (6) source-owned
 triggers, and a matching SHA-256 digest recomputed from synthetic Room HANDOFF
@@ -44,6 +45,10 @@ CREATE TABLE IF NOT EXISTS int1_fake_accepted_turns (
     state TEXT NOT NULL CHECK(state IN ('ACCEPTED_UNDISPATCHED', 'FAILED'))
 );
 """
+# Exact disposable Hospital schema this fixture accepts. Strict equality:
+# a v11 (pre-Trash) or future schema DB is refused, never migrated here.
+EXPECTED_HOSPITAL_SCHEMA = "12"
+
 def connect():
     # MUST run before sqlite3.connect, which otherwise can open the host DB.
     require_fixture()
@@ -62,9 +67,12 @@ def connect():
     row = conn.execute(
         "SELECT value FROM schema_meta WHERE key = 'schema_version'"
     ).fetchone()
-    if row is None or row["value"] != "10":
+    if row is None or row["value"] != EXPECTED_HOSPITAL_SCHEMA:
         conn.close()
-        raise RuntimeError("INT1-B1 REFUSED // expected disposable Hospital v10")
+        raise RuntimeError(
+            "INT1-B1 REFUSED // expected disposable Hospital v"
+            + EXPECTED_HOSPITAL_SCHEMA
+        )
     return conn
 
 def require_id(value, field):
