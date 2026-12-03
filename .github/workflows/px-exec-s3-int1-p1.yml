@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'tests/px_int1_fixture.py'
+      - 'bin/px-hospital-store'
+      - 'bin/px_hospital_room_lifecycle.py'
+      - 'bin/px_hospital_room_authority.py'
       - 'tests/test-pxd-exec-s3-int1-p1.py'
       - 'tests/test-pxd-exec-s3-int1-a.py'
       - 'bin/px-agent'

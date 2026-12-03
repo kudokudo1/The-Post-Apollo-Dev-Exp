@@ -219,6 +219,12 @@ class DisposablePX:
                 # for the disposable Hospital init are visible.
                 "--ro-bind", str(self.repository / "bin/px"), "/source/bin/px",
                 "--ro-bind", str(self.repository / "bin/px-hospital-store"), "/source/bin/px-hospital-store",
+                # Hospital v12 source owners imported by the store's schema
+                # migration. Read-only; no protected writer, key or socket.
+                "--ro-bind", str(self.repository / "bin/px_hospital_room_lifecycle.py"),
+                "/source/bin/px_hospital_room_lifecycle.py",
+                "--ro-bind", str(self.repository / "bin/px_hospital_room_authority.py"),
+                "/source/bin/px_hospital_room_authority.py",
                 # INT1-A: expose only these additional audited source files.
                 # The default no-provider fixture environment is unchanged.
                 "--ro-bind", str(self.repository / "bin/px-agent"), "/source/bin/px-agent",

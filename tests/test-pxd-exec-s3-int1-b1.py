@@ -363,6 +363,41 @@ class INT1B1AtomicStorageTests(unittest.TestCase):
         self.assertEqual(self.state(),before)
         self.assertEqual(self.accepted_turn_count(),0)
 
+    def raw_counts(self):
+        # Read-only raw probe: the PX store would migrate/refuse a mismatched
+        # schema itself, so compare rows without invoking it.
+        probe = self.fx.run(
+            "/usr/bin/python3", "-B", "-c",
+            "import json,sqlite3; "
+            "db=sqlite3.connect('file:/fixture/hospital/data/hospital.db?mode=ro',"
+            "uri=True); "
+            "print(json.dumps([db.execute('SELECT COUNT(*) FROM messages').fetchone()[0],"
+            "db.execute('SELECT COUNT(*) FROM session_events').fetchone()[0],"
+            "db.execute('SELECT COUNT(*) FROM int1_fake_accepted_turns').fetchone()[0]]))"
+        )
+        return self.ok(probe)
+
+    def test_strict_schema_pin_refuses_v11_and_newer_without_writes(self):
+        # The disposable fixture is created at the current Hospital schema.
+        status=self.ok(self.fx.hospital("status"))
+        self.assertEqual(status["schema_version"],12)
+        before=self.raw_counts()
+        # Regression: a pre-Trash v11 DB (and any future schema) is refused
+        # before acceptance and is never migrated by the INT1 CLI.
+        for value in ("11","13","12 "):
+            self.tamper_hooks(
+                "UPDATE schema_meta SET value=" + repr(value)
+                + " WHERE key='schema_version';"
+            )
+            refused=self.accept(turn="schema-"+value.strip())
+            self.assertNotEqual(refused.returncode,0)
+            self.assertIn("expected disposable Hospital v12",refused.stderr)
+            self.assertEqual(self.raw_counts(),before)
+        self.tamper_hooks(
+            "UPDATE schema_meta SET value='12' WHERE key='schema_version';"
+        )
+        self.assertEqual(self.accepted_turn_count(),0)
+
     def test_host_forged_env_cannot_open_sqlite_via_atomic_cli(self):
         # The source-owned guard executes before sqlite3.connect. This
         # host-process unit test does not access a real DB or provider.
