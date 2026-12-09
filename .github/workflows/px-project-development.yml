@@ -1,0 +1,23 @@
+name: PX / Project development
+on:
+  pull_request:
+    paths:
+      - 'bin/px'
+      - 'bin/px-tools'
+      - 'bin/px-resolve'
+      - 'config/actions.json'
+      - 'tests/test-px-toolbox-host-discovery.py'
+      - 'tests/test-px-project-actions.py'
+      - '.github/workflows/px-project-development.yml'
+  push:
+    branches: ['feature/dx1-toolbox-host-discovery']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n bin/px
+      - run: python3 tests/test-px-toolbox-host-discovery.py
+      - run: python3 tests/test-px-project-actions.py
