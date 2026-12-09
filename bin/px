@@ -3163,6 +3163,7 @@ Usage:
   px actions [query] [--json]
   px tools [query] [--json]
   px which <tool> [--backend <native|toolbox|distrobox>] [--environment <id>] [--json]
+  px project space-race <build|deploy|launch>
   px term
   px tui
   px operations [--limit N] [--status RUNNING|COMPLETE|FAILED] [--json]
@@ -3380,6 +3381,23 @@ case "$cmd" in
     which)
         need python3
         python3 "$ROOT/bin/px-resolve" "$@"
+        ;;
+
+    project)
+        [[ "$#" -eq 2 ]] || die "usage: px project space-race <build|deploy|launch>"
+        [[ "$1" == "space-race" ]] || die "unknown project: $1"
+        case "$2" in
+            build|deploy|launch) ;;
+            *) die "unknown project action: $2" ;;
+        esac
+        project_root="$HOME/Development/Post-Apollo-Browser/epiphany-51.3"
+        project_script="$project_root/scripts/space-race-$2"
+        if [[ -f /run/.toolboxenv ]]; then
+            [[ -x /usr/bin/flatpak-spawn ]] || die "host delegation unavailable"
+            exec /usr/bin/flatpak-spawn --host /usr/bin/bash "$project_script"
+        fi
+        [[ -f "$project_script" && -x "$project_script" ]] || die "missing project script: $project_script"
+        exec /usr/bin/bash "$project_script"
         ;;
 
     term|tui)
