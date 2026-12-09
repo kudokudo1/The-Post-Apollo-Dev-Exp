@@ -1893,6 +1893,75 @@
         "room"
       ],
       "recovery": "EVIDENCE_ONLY"
+    },
+    {
+      "id": "project.space-race.build",
+      "title": "Space Race Build",
+      "category": "Project",
+      "summary": "Synchronize and incrementally compile Space Race.",
+      "command": [
+        "project",
+        "space-race",
+        "build"
+      ],
+      "arguments": [],
+      "mutation": "local",
+      "recovery": "EVIDENCE_ONLY",
+      "requires": [
+        "bash"
+      ],
+      "keywords": [
+        "project",
+        "browser",
+        "space race",
+        "build"
+      ]
+    },
+    {
+      "id": "project.space-race.deploy",
+      "title": "Space Race Deploy",
+      "category": "Project",
+      "summary": "Build and update the local Space Race installation.",
+      "command": [
+        "project",
+        "space-race",
+        "deploy"
+      ],
+      "arguments": [],
+      "mutation": "local",
+      "recovery": "EVIDENCE_ONLY",
+      "requires": [
+        "bash"
+      ],
+      "keywords": [
+        "project",
+        "browser",
+        "space race",
+        "deploy"
+      ]
+    },
+    {
+      "id": "project.space-race.launch",
+      "title": "Space Race Launch",
+      "category": "Project",
+      "summary": "Launch Space Race; command returns when browser exits.",
+      "command": [
+        "project",
+        "space-race",
+        "launch"
+      ],
+      "arguments": [],
+      "mutation": "local",
+      "recovery": "EVIDENCE_ONLY",
+      "requires": [
+        "bash"
+      ],
+      "keywords": [
+        "project",
+        "browser",
+        "space race",
+        "launch"
+      ]
     }
   ]
 }
