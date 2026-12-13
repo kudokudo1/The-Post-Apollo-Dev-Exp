@@ -1,0 +1,57 @@
+name: PX EXEC-S3 B38-M delegated fake cgroup recovery
+
+on:
+  pull_request:
+    paths:
+      - 'tests/test-pxd-exec-s3-b38m-cgroup-crash-recovery.py'
+      - '.github/workflows/px-exec-s3-b38m-cgroup-crash-recovery.yml'
+      - 'MODEL/contracts/exec-s3-b38m-cgroup-crash-recovery.md'
+      - 'tests/test-pxd-exec-s1-isolation.py'
+      - 'tests/test-pxd-exec-s3-b38l-pidfd-*.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  b38m-cgroup-recovery:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact GitHub checkout
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          echo "B38M_EXECUTION_SHA=$(git rev-parse HEAD)"
+          echo "B38M_PR_HEAD_SHA=$PR_HEAD_SHA"
+          echo "B38M_PR_BASE_SHA=$PR_BASE_SHA"
+      - name: Offline negative tests
+        run: python3 -B tests/test-pxd-exec-s3-b38m-cgroup-crash-recovery.py --unit
+      - name: Install Bubblewrap in disposable runner only
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+      - name: Native cgroup v2 crash recovery in dedicated delegated CI service
+        run: |
+          set -eu
+          unit="b38m-fixture-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          sudo /usr/bin/systemd-run --wait --pipe --collect \
+            --unit="$unit" \
+            --property="User=$(id -un)" \
+            --property=Delegate=yes \
+            --property=KillMode=control-group \
+            --property=RuntimeMaxSec=100 \
+            --setenv=GITHUB_ACTIONS=true \
+            --setenv=B38M_FAKE_CI_ONLY=1 \
+            --setenv="B38M_UNIT=$unit.service" \
+            /usr/bin/python3 -B "$GITHUB_WORKSPACE/tests/test-pxd-exec-s3-b38m-cgroup-crash-recovery.py" --smoke
+      - name: Inherited B38-L pidfd boundary regressions
+        run: |
+          python3 -B tests/test-pxd-exec-s3-b38l-pidfd-crash-custody.py --unit
+          python3 -B tests/test-pxd-exec-s3-b38l-pidfd-crash-custody.py --smoke
+          python3 -B tests/test-pxd-exec-s3-b38l-pidfd-child-custody.py --unit
+          python3 -B tests/test-pxd-exec-s3-b38l-pidfd-child-custody.py --smoke
